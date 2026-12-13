@@ -22,5 +22,434 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-dm-sans), system-ui, sans-serif;
+}
+
+/* ─────────────────────────────────────────────────────────────
+   DARK MODE — class-based (toggled via <html class="dark">)
+   Colors from the Tailgate design system: Dark BG #0A0F1E,
+   Dark Surface #111827.
+───────────────────────────────────────────────────────────── */
+html.dark {
+  --background: #0A0F1E;
+  --foreground: #E5E9F0;
+  --navy:   #E5E9F0;
+  --royal:  #4B7BFF;
+  --border: #1F2937;
+  --bg:     #0A0F1E;
+  --text:   #E5E9F0;
+  --muted:  #94A3B8;
+  --light:  #64748B;
+}
+html.dark body {
+  background: #0A0F1E;
+  color: #E5E9F0;
+}
+
+/* Dashboard surfaces — these use inline styles, so dark mode is applied
+   via class hooks added in app/dashboard/layout.tsx. */
+html.dark .tg-shell   { background: #0A0F1E !important; }
+html.dark .tg-sidebar { background: #111827 !important; border-color: #1F2937 !important; }
+html.dark .tg-topbar  { background: #111827 !important; border-color: #1F2937 !important; }
+html.dark .tg-main    { background: #0A0F1E !important; }
+
+/* Readable form placeholders everywhere (slate-400) */
+input::placeholder,
+textarea::placeholder { color: #94A3B8; opacity: 1; }
+/* ─────────────────────────────────────────────────────────────
+   ADD THIS TO YOUR EXISTING app/globals.css
+   (paste at the bottom — don't replace what's already there)
+───────────────────────────────────────────────────────────── */
+
+/* Design tokens */
+:root {
+  --navy: #0D1F6E;
+  --royal: #2B5CE6;
+  --border: #E2E8F0;
+  --bg: #F4F6FB;
+  --text: #0F172A;
+  --muted: #64748B;
+  --light: #94A3B8;
+  --green: #059669;
+  --green-bg: #ECFDF5;
+  --error: #DC2626;
+}
+
+/* Hide left panel on mobile */
+@media (max-width: 860px) {
+  .onboard-left-panel {
+    display: none !important;
+  }
+}
+
+/* Left panel gradient overlay */
+.onboard-left-panel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 500px 400px at -5% 110%, rgba(43,92,230,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse 300px 300px at 110% -5%, rgba(43,92,230,0.3) 0%, transparent 60%);
+}
+
+/* ── Floating SVG animations ── */
+/* These animate /1.svg (card) and /2.svg (phone) on the left panel */
+.asset-float-a {
+  animation: floatCard 4s ease-in-out infinite;
+  filter: drop-shadow(0 18px 36px rgba(0,0,0,0.45));
+}
+
+.asset-float-b {
+  animation: floatPhone 4s ease-in-out infinite 0.7s;
+  filter: drop-shadow(0 14px 28px rgba(0,0,0,0.35));
+}
+
+@keyframes floatCard {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50%       { transform: translateY(-10px) rotate(-2deg); }
+}
+
+@keyframes floatPhone {
+  0%, 100% { transform: translateY(0) rotate(3deg); }
+  50%       { transform: translateY(-8px) rotate(3deg); }
+}
+
+/* ── Step fade-in animation ── */
+.step-fade {
+  animation: stepFadeUp 0.22s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes stepFadeUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Typography ── */
+.form-title {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--navy);
+  letter-spacing: -0.4px;
+  margin-bottom: 6px;
+  line-height: 1.2;
+}
+
+.form-sub {
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.6;
+  margin-bottom: 26px;
+}
+
+.form-sub strong { color: var(--navy); font-weight: 600; }
+
+/* ── Back button ── */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--light);
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  margin-bottom: 22px;
+  transition: color 0.15s;
+  font-family: inherit;
+}
+.back-btn:hover { color: var(--navy); }
+
+/* ── Fields ── */
+.field { margin-bottom: 17px; }
+
+.field-label {
+  display: block;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+
+.opt-label {
+  font-weight: 400;
+  color: var(--light);
+  font-size: 11.5px;
+  margin-left: 3px;
+}
+
+.field-note {
+  font-size: 12px;
+  color: var(--light);
+  margin-top: 5px;
+}
+
+.field-error {
+  font-size: 12px;
+  color: var(--error);
+  margin-top: 5px;
+}
+
+/* ── Input ── */
+.inp {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--text);
+  background: #fff;
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.inp:focus {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(43, 92, 230, 0.08);
+}
+.inp::placeholder { color: #CBD5E1; }
+
+/* ── OTP cells ── */
+.otp-cell {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: 700;
+  font-family: inherit;
+  border: 1.5px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--navy);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  -webkit-appearance: none;
+  appearance: none;
+  caret-color: transparent;
+}
+.otp-cell:focus {
+  border-color: var(--royal);
+  box-shadow: 0 0 0 3px rgba(43, 92, 230, 0.08);
+}
+.otp-cell.otp-filled {
+  background: #F0F4FF;
+  border-color: var(--royal);
+}
+
+/* ── Org tiles ── */
+.org-tile {
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  background: #fff;
+}
+.org-tile:hover { border-color: var(--royal); background: #F8FAFF; }
+.org-tile.sel   { border-color: var(--royal); background: #F0F4FF; box-shadow: 0 0 0 2px rgba(43,92,230,0.1); }
+.ot-name { font-size: 13px; font-weight: 700; color: var(--navy); margin-bottom: 2px; }
+.ot-sub  { font-size: 11px; color: var(--muted); }
+
+/* ── Sport tiles ── */
+.sp-tile {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 6px;
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.15s;
+  background: #fff;
+}
+.sp-tile:hover { border-color: var(--royal); background: #F8FAFF; }
+.sp-tile.sel   { border-color: var(--royal); background: #F0F4FF; }
+.sp-name { font-size: 11.5px; font-weight: 600; color: var(--navy); }
+
+/* Section divider */
+.section-divider {
+  display: flex;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--light);
+  margin: 16px 0 10px;
+  gap: 10px;
+}
+.section-divider::before,
+.section-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+
+/* ── URL preview ── */
+.url-preview {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 13px;
+  background: #F0F4FF;
+  border: 1px solid rgba(43,92,230,0.2);
+  border-radius: 8px;
+  margin-top: 7px;
+}
+.url-text  { font-size: 12px; font-weight: 600; color: var(--navy); flex: 1; word-break: break-all; }
+.url-copy  { font-size: 11.5px; font-weight: 700; color: var(--royal); background: none; border: none; cursor: pointer; font-family: inherit; padding: 2px 7px; border-radius: 4px; }
+.url-copy:hover { background: rgba(43,92,230,0.08); }
+
+/* ── Zip hit ── */
+.zip-hit {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 8px 12px;
+  border-radius: 7px;
+  background: var(--green-bg);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--green);
+  margin-top: 7px;
+  animation: stepFadeUp 0.2s ease;
+}
+
+/* ── Heard tiles ── */
+.heard-tile {
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--muted);
+  cursor: pointer;
+  background: #fff;
+  transition: all 0.15s;
+  text-align: center;
+  font-family: inherit;
+}
+.heard-tile:hover { border-color: var(--royal); color: var(--navy); }
+.heard-tile.sel   { border-color: var(--royal); background: #F0F4FF; color: var(--navy); }
+
+/* ── Summary ── */
+.summary-box {
+  background: #F8FAFF;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px 16px;
+  margin-bottom: 20px;
+}
+.sum-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 10px 0;
+  border-bottom: 1px solid #F1F5F9;
+  gap: 12px;
+}
+.sum-row:last-child { border: none; }
+.sum-key { font-size: 11px; font-weight: 600; color: var(--light); text-transform: uppercase; letter-spacing: 0.5px; white-space: nowrap; }
+.sum-val { font-size: 13px; font-weight: 700; color: var(--navy); text-align: right; }
+.sum-val.lnk { color: var(--royal); font-size: 12px; }
+
+/* ── Primary button ── */
+.btn-main {
+  width: 100%;
+  padding: 13px 20px;
+  border-radius: 9px;
+  border: none;
+  font-size: 14.5px;
+  font-weight: 700;
+  font-family: inherit;
+  background: var(--navy);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  transition: all 0.15s;
+  box-shadow: 0 2px 12px rgba(13,31,110,0.2);
+  margin-top: 4px;
+}
+.btn-main:hover:not(:disabled) {
+  background: #0a1855;
+  box-shadow: 0 4px 18px rgba(13,31,110,0.28);
+  transform: translateY(-1px);
+}
+.btn-main:active { transform: translateY(0); }
+.btn-main:disabled { background: #CBD5E1; box-shadow: none; cursor: not-allowed; }
+
+/* ── Spinner ── */
+.spin {
+  width: 17px;
+  height: 17px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spinRotate 0.6s linear infinite;
+  display: inline-block;
+}
+@keyframes spinRotate { to { transform: rotate(360deg); } }
+
+/* ─────────────────────────────────────────────────────────────
+   MOBILE OPTIMIZATION (Sprint 5)
+───────────────────────────────────────────────────────────── */
+/* Never let a page scroll sideways. */
+html, body { overflow-x: hidden; max-width: 100%; }
+
+/* iOS auto-zooms when a focused input is < 16px. Force 16px on small
+   screens (inline font-size on inputs needs !important to be overridden). */
+@media (max-width: 768px) {
+  input, textarea, select { font-size: 16px !important; }
+}
+
+/* Comfortable tap targets on touch devices. */
+@media (max-width: 768px) and (pointer: coarse) {
+  button, a[role="button"] { min-height: 44px; }
+}
+
+/* Donation amount pills: 6 across on desktop, 3 across on phones. */
+.amount-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 7px; }
+@media (max-width: 640px) { .amount-grid { grid-template-columns: repeat(3, 1fr); } }
+
+/* Tip slider — large (28px) thumb for easy tapping on mobile. */
+.tip-slider { -webkit-appearance: none; appearance: none; width: 100%; height: 8px; border-radius: 999px; background: #E2E8F0; outline: none; }
+.tip-slider::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #2B5CE6; cursor: pointer; box-shadow: 0 1px 5px rgba(0,0,0,0.25); }
+.tip-slider::-moz-range-thumb { width: 28px; height: 28px; border: none; border-radius: 50%; background: #2B5CE6; cursor: pointer; }
+
+/* ─────────────────────────────────────────────────────────────
+   DARK MODE — dashboard cards (the dashboard uses inline styles, so we
+   re-theme by matching React's serialized rgb() values, scoped to .tg-main
+   so public/light pages are never affected).
+───────────────────────────────────────────────────────────── */
+/* Card surfaces (white bg + light border) → dark card */
+html.dark .tg-main [style*="rgb(232, 236, 244)"],   /* #E8ECF4 card border */
+html.dark .tg-main [style*="rgb(226, 232, 240)"] {  /* #E2E8F0 border */
+  background-color: #111827 !important;
+  border-color: #1F2937 !important;
+}
+/* Tinted/secondary panels → darker surface */
+html.dark .tg-main [style*="rgb(240, 242, 247)"],   /* #F0F2F7 */
+html.dark .tg-main [style*="rgb(248, 250, 255)"],   /* #F8FAFF */
+html.dark .tg-main [style*="rgb(238, 241, 252)"] {  /* #EEF1FC */
+  background-color: #0F1629 !important;
+}
+/* Navy text → light */
+html.dark .tg-main [style*="rgb(13, 31, 110)"] { color: #E5E9F0 !important; }
+/* Muted text → lighter slate for contrast on dark */
+html.dark .tg-main [style*="rgb(100, 116, 139)"],   /* #64748B */
+html.dark .tg-main [style*="rgb(71, 85, 105)"] {    /* #475569 */
+  color: #94A3B8 !important;
+}
+/* Inputs on dark */
+html.dark .tg-main input,
+html.dark .tg-main textarea,
+html.dark .tg-main select {
+  background-color: #0F1629 !important;
+  border-color: #1F2937 !important;
+  color: #E5E9F0 !important;
 }
