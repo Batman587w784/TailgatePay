@@ -1,246 +1,165 @@
 'use client'
+// app/dashboard/cards/page.tsx
+// Simplified discount-card management. No auto-generation — Sean sets up each
+// org's program on tailgatecards.com and pastes the live link in /admin.
+// Three states: none → requested → active.
 
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase/client'
-
-type Card = {
-  id: string
-  title: string
-  description: string
-  discount_pct: number
-  valid_until: string
-  price: number
-  is_active: boolean
-  area: string
-  pricing_model: string
-  setup_status: string
-}
+import { QRCodeCanvas } from 'qrcode.react'
 
 export default function CardsPage() {
-  const [cards, setCards]         = useState<Card[]>([])
-  const [org, setOrg]             = useState<any>(null)
-  const [loading, setLoading]     = useState(true)
-  const [showModal, setShowModal] = useState(false)
-  const [saving, setSaving]       = useState(false)
+  const [org, setOrg] = useState<any>(null)
+  const [loading, setLoading] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [justRequested, setJustRequested] = useState(false)
+  const [copied, setCopied] = useState(false)
+  const [stats, setStats] = useState<{ cards_sold: number; active_cardholders: number; revenue: number } | null>(null)
 
-  const [title, setTitle]               = useState('')
-  const [description, setDescription]   = useState('')
-  const [discountPct, setDiscountPct]   = useState('')
-  const [validUntil, setValidUntil]     = useState('')
-  const [price, setPrice]               = useState('')
-  const [area, setArea]                 = useState('')
-  const [pricingModel, setPricingModel] = useState('upfront')
-
-  useEffect(() => { loadData() }, [])
-
-  async function loadData() {
+  useEffect(() => { load() }, [])
+  async function load() {
     const supabase = createClient()
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) { window.location.href = '/auth'; return }
     const { data: orgData } = await supabase.from('orgs').select('*').eq('owner_id', user.id).single()
     if (!orgData) { window.location.href = '/start'; return }
     setOrg(orgData)
-    const { data } = await supabase
-      .from('discount_cards')
-      .select('*')
-      .eq('org_id', orgData.id)
-      .order('created_at', { ascending: false })
-    setCards(data || [])
+    try { const r = await fetch(`/api/card-service/stats?org_id=${orgData.id}`); if (r.ok) setStats(await r.json()) } catch { /* best-effort */ }
     setLoading(false)
   }
 
-  async function createCard() {
-    if (!title || !org) return
-    setSaving(true)
+  async function startFundraiser() {
+    if (!org) return
+    setBusy(true)
     const supabase = createClient()
-    const { error } = await supabase.from('discount_cards').insert({
-      org_id: org.id,
-      title,
-      description,
-      discount_pct: discountPct ? parseFloat(discountPct) : null,
-      valid_until: validUntil || null,
-      price: price ? parseFloat(price) : null,
-      area,
-      pricing_model: pricingModel,
-      is_active: false,
-      setup_status: 'pending_contact',
-    })
-    setSaving(false)
-    if (error) { alert(error.message); return }
-    setShowModal(false)
-    setTitle(''); setDescription(''); setDiscountPct('')
-    setValidUntil(''); setPrice(''); setArea(''); setPricingModel('upfront')
-    loadData()
+    await supabase.from('orgs').update({ card_status: 'requested', card_requested_at: new Date().toISOString() }).eq('id', org.id)
+    try { await fetch('/api/cards/request', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ org_id: org.id }) }) } catch { /* best-effort */ }
+    setOrg({ ...org, card_status: 'requested' })
+    setJustRequested(true)
+    setBusy(false)
   }
 
-  const inputClass = "w-full border border-slate-200 rounded-lg px-3 py-2 text-sm text-[#0D1F6E] placeholder:text-slate-300 focus:outline-none focus:ring-2 focus:ring-blue-100 focus:border-[#2B5CE6] transition-all"
-  const labelClass = "text-xs font-semibold text-slate-500 uppercase tracking-wide"
+  // One buy link per org. Prefer the new full link; fall back to the legacy slug.
+  const buyUrl = org?.card_buy_link || (org?.card_buy_slug ? `https://tailgatecards.com/activate/o/${org.card_buy_slug}` : '')
+  function copyLink() { if (!buyUrl) return; navigator.clipboard.writeText(buyUrl); setCopied(true); setTimeout(() => setCopied(false), 2000) }
+  function share(platform: string) {
+    const text = `Get a ${org?.name} discount card — support the team and save at local businesses!`
+    const urls: Record<string, string> = {
+      sms: `sms:?body=${encodeURIComponent(text + ' ' + buyUrl)}`,
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(text + ' ' + buyUrl)}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(buyUrl)}`,
+      messenger: `fb-messenger://share?link=${encodeURIComponent(buyUrl)}`,
+    }
+    if (urls[platform]) window.open(urls[platform], '_blank')
+  }
 
   if (loading) return (
-    <div className="flex items-center justify-center h-64">
-      <div className="w-6 h-6 border-2 border-[#2B5CE6] border-t-transparent rounded-full animate-spin" />
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: 280 }}>
+      <div style={{ width: 30, height: 30, borderRadius: '50%', border: '3px solid #E2E8F0', borderTopColor: '#2B5CE6', animation: 'spin .7s linear infinite' }} />
+      <style>{`@keyframes spin{to{transform:rotate(360deg)}}`}</style>
     </div>
   )
+  if (!org) return null
+
+  const status = org.card_status || 'none'
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-[#0D1F6E]">Discount Cards</h1>
-          <p className="text-sm text-slate-400 mt-1">Sell digital discount cards to your supporters. We set it up for you.</p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-[#2B5CE6] text-white text-sm font-semibold px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors"
-        >
-          + New Card
-        </button>
-      </div>
+    <div style={{ padding: '24px 16px 40px', maxWidth: 640, margin: '0 auto', fontFamily: "'DM Sans', system-ui, sans-serif" }}>
+      <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0D1F6E', marginBottom: 4 }}>Discount Cards</h1>
+      <p style={{ fontSize: 13.5, color: '#64748B', marginBottom: 20 }}>Raise money with local discount cards — your org earns $12.50 per card.</p>
 
-      <div className="bg-[#EEF3FF] border border-[#C7D7F5] rounded-xl p-4 mb-5">
-        <p className="text-sm font-semibold text-[#0D1F6E] mb-1">How discount cards work</p>
-        <p className="text-xs text-slate-500 leading-relaxed">
-          You create a card with a discount percentage and price. Supporters buy the card and show it at participating local businesses for the discount. You choose upfront pricing or revenue share. Once you submit a card our team will contact you within 24 hours to get it live.
-        </p>
-      </div>
-
-      {cards.length === 0 && (
-        <div className="bg-white border border-slate-200 rounded-xl p-12 text-center">
-          <p className="text-lg font-bold text-[#0D1F6E] mb-2">No discount cards yet</p>
-          <p className="text-sm text-slate-400 mb-6">Create your first card to start raising money through local business discounts.</p>
-          <button
-            onClick={() => setShowModal(true)}
-            className="bg-[#2B5CE6] text-white text-sm font-semibold px-5 py-2.5 rounded-lg hover:bg-blue-700 transition-colors"
-          >
-            Create first card
-          </button>
+      {/* ── State: none ── */}
+      {status === 'none' && (
+        <div style={card}>
+          <div style={{ fontSize: 17, fontWeight: 800, color: '#0D1F6E', marginBottom: 8 }}>Raise money with discount cards</div>
+          <p style={{ fontSize: 14, color: '#64748B', lineHeight: 1.6, marginBottom: 16 }}>
+            Members sell local discount cards. Your org earns <strong style={{ color: '#0D1F6E' }}>$12.50 per card</strong>. We set up your custom program and local deals for you.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 18 }}>
+            {['$12.50 per card', 'We handle setup', 'Local business deals'].map(p => (
+              <span key={p} style={{ fontSize: 12, fontWeight: 700, color: '#0D1F6E', background: '#F0F2F7', padding: '6px 12px', borderRadius: 999 }}>{p}</span>
+            ))}
+          </div>
+          <button onClick={startFundraiser} disabled={busy} style={btnPrimary}>{busy ? 'Submitting…' : 'Start discount card fundraiser →'}</button>
         </div>
       )}
 
-      <div className="flex flex-col gap-4">
-        {cards.map(card => (
-          <div key={card.id} className="bg-white border border-slate-200 rounded-xl p-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <h3 className="text-sm font-bold text-[#0D1F6E]">{card.title}</h3>
-                  <span className={card.is_active
-                    ? "text-xs font-semibold px-2 py-0.5 rounded-md bg-[#D1FAE5] text-[#059669]"
-                    : "text-xs font-semibold px-2 py-0.5 rounded-md bg-[#FEF3C7] text-[#B45309]"
-                  }>
-                    {card.is_active ? 'Active' : 'Pending setup'}
-                  </span>
-                </div>
-                {card.description && <p className="text-xs text-slate-400 mb-2">{card.description}</p>}
-                <div className="flex items-center gap-4 flex-wrap">
-                  {card.discount_pct && (
-                    <span className="text-xs text-slate-500">
-                      <span className="font-semibold text-[#0D1F6E]">{card.discount_pct}%</span> discount
-                    </span>
-                  )}
-                  {card.price && (
-                    <span className="text-xs text-slate-500">
-                      <span className="font-semibold text-[#0D1F6E]">${card.price}</span> per card
-                    </span>
-                  )}
-                  {card.area && (
-                    <span className="text-xs text-slate-500">
-                      Area: <span className="font-semibold text-[#0D1F6E]">{card.area}</span>
-                    </span>
-                  )}
-                  {card.valid_until && (
-                    <span className="text-xs text-slate-500">
-                      Valid until <span className="font-semibold text-[#0D1F6E]">{new Date(card.valid_until).toLocaleDateString()}</span>
-                    </span>
-                  )}
-                  <span className="text-xs text-slate-500 capitalize">
-                    Pricing: <span className="font-semibold text-[#0D1F6E]">{card.pricing_model}</span>
-                  </span>
-                </div>
-              </div>
-            </div>
-            {card.setup_status === 'pending_contact' && (
-              <div className="mt-3 bg-[#FEF3C7] border border-[#FDE68A] rounded-lg p-3">
-                <p className="text-xs text-[#B45309] font-semibold">Our team will contact you soon to get this card live.</p>
-              </div>
-            )}
+      {/* ── State: requested ── */}
+      {status === 'requested' && (
+        <div style={card}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+            <span style={{ width: 36, height: 36, borderRadius: '50%', background: justRequested ? '#ECFDF5' : '#FFFBEB', color: justRequested ? '#059669' : '#B45309', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
+            </span>
+            <div style={{ fontSize: 16, fontWeight: 800, color: '#0D1F6E' }}>Your card program is being set up</div>
           </div>
-        ))}
-      </div>
+          <p style={{ fontSize: 14, color: '#64748B', lineHeight: 1.6 }}>
+            {justRequested
+              ? "Your request is in! We'll reach out within 24 hours to set up your program and get you your custom card link."
+              : "We'll add your custom buy link here once it's ready — usually within 24 hours."}
+          </p>
+        </div>
+      )}
 
-      {showModal && (
-        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl w-full max-w-md p-6 max-h-screen overflow-y-auto">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-[#0D1F6E]">Create a discount card</h2>
-              <button onClick={() => setShowModal(false)} className="text-slate-400 hover:text-slate-600 text-xl font-bold">x</button>
+      {/* ── State: active ── */}
+      {status === 'active' && (
+        <>
+          <div style={{ ...card, marginBottom: 14 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+              <span style={{ width: 36, height: 36, borderRadius: '50%', background: '#ECFDF5', color: '#059669', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+              </span>
+              <div style={{ fontSize: 16, fontWeight: 800, color: '#0D1F6E' }}>Your discount card program is live!</div>
             </div>
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Card title</label>
-                <input autoFocus placeholder="e.g. Westside FC Supporter Card" value={title} onChange={e => setTitle(e.target.value)} className={inputClass} />
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Description</label>
-                <textarea placeholder="What does this card offer supporters?" value={description} onChange={e => setDescription(e.target.value)} rows={2} className={inputClass + ' resize-none'} />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Discount %</label>
-                  <input type="number" placeholder="e.g. 10" value={discountPct} onChange={e => setDiscountPct(e.target.value)} className={inputClass} />
+            <p style={{ fontSize: 13.5, color: '#64748B', marginBottom: 14 }}>Share this with members to start selling. Your org earns <strong style={{ color: '#0D1F6E' }}>$12.50</strong> per card.</p>
+
+            {buyUrl ? (
+              <>
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                  <div style={{ background: '#fff', border: '1px solid #E8ECF4', borderRadius: 12, padding: 10 }}>
+                    <QRCodeCanvas value={buyUrl} size={132} />
+                  </div>
+                  <div style={{ fontSize: 12, fontWeight: 700, color: '#64748B' }}>Scan to get your card</div>
                 </div>
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Card price ($)</label>
-                  <input type="number" placeholder="e.g. 25" value={price} onChange={e => setPrice(e.target.value)} className={inputClass} />
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: '#F0F4FF', border: '1px solid rgba(43,92,230,0.2)', borderRadius: 10, padding: '10px 10px 10px 13px', marginBottom: 10 }}>
+                  <span style={{ flex: 1, minWidth: 0, fontSize: 12.5, fontWeight: 600, color: '#0D1F6E', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{buyUrl}</span>
+                  <button onClick={copyLink} style={{ flexShrink: 0, background: copied ? '#059669' : '#0D1F6E', color: '#fff', border: 'none', borderRadius: 8, padding: '7px 13px', fontSize: 12, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{copied ? 'Copied!' : 'Copy'}</button>
                 </div>
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Valid until</label>
-                  <input type="date" value={validUntil} onChange={e => setValidUntil(e.target.value)} className={inputClass} />
-                </div>
-                <div className="flex flex-col gap-1">
-                  <label className={labelClass}>Area / Region</label>
-                  <input placeholder="e.g. Bridgeport, WV" value={area} onChange={e => setArea(e.target.value)} className={inputClass} />
-                </div>
-              </div>
-              <div className="flex flex-col gap-1">
-                <label className={labelClass}>Pricing model</label>
-                <div className="flex gap-2">
-                  {['upfront', 'revenue_share'].map(m => (
-                    <button
-                      key={m}
-                      onClick={() => setPricingModel(m)}
-                      className={pricingModel === m
-                        ? "flex-1 py-2 rounded-lg border text-sm font-semibold bg-blue-50 border-[#2B5CE6] text-[#2B5CE6]"
-                        : "flex-1 py-2 rounded-lg border text-sm font-medium bg-slate-50 border-slate-200 text-slate-500"
-                      }
-                    >
-                      {m === 'upfront' ? 'Upfront' : 'Revenue share'}
-                    </button>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  {[{ id: 'sms', label: 'SMS', bg: '#059669' }, { id: 'whatsapp', label: 'WhatsApp', bg: '#25D366' }, { id: 'facebook', label: 'Facebook', bg: '#1877F2' }, { id: 'messenger', label: 'Messenger', bg: '#0099FF' }].map(s => (
+                    <button key={s.id} onClick={() => share(s.id)} style={{ flex: 1, padding: '10px 4px', borderRadius: 8, border: 'none', background: s.bg, color: '#fff', fontSize: 11.5, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit' }}>{s.label}</button>
                   ))}
                 </div>
-                <p className="text-xs text-slate-400 mt-1">
-                  {pricingModel === 'upfront'
-                    ? 'Businesses pay an upfront fee to be included on the card.'
-                    : 'Businesses pay a percentage of sales driven by card holders.'}
-                </p>
-              </div>
-              <div className="bg-[#FEF3C7] border border-[#FDE68A] rounded-lg p-3">
-                <p className="text-xs text-[#B45309] font-semibold">We will contact you to set this up</p>
-                <p className="text-xs text-[#B45309] mt-0.5">After you submit, our team will reach out within 24 hours to get your card configured and live.</p>
-              </div>
-              <button
-                onClick={createCard}
-                disabled={!title || saving}
-                className="w-full bg-[#2B5CE6] text-white font-semibold rounded-lg py-2.5 text-sm hover:bg-blue-700 transition-colors disabled:opacity-40"
-              >
-                {saving ? 'Submitting...' : 'Submit card request'}
-              </button>
-            </div>
+              </>
+            ) : (
+              <div style={{ fontSize: 13, color: '#B45309', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 10, padding: '12px 14px' }}>Your link is being finalized — check back shortly.</div>
+            )}
           </div>
-        </div>
+
+          {/* Stats */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+            {[
+              { label: 'Cards sold', value: String(stats?.cards_sold ?? org.cards_sold ?? 0) },
+              { label: 'Raised', value: `$${Number(stats?.revenue || 0).toFixed(0)}` },
+              { label: 'Your cut', value: `$${(((stats?.cards_sold ?? org.cards_sold) || 0) * 12.5).toFixed(0)}` },
+            ].map(t => (
+              <div key={t.label} style={{ background: '#fff', border: '1px solid #E8ECF4', borderRadius: 12, padding: 14 }}>
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: '#94A3B8', textTransform: 'uppercase', letterSpacing: '0.3px' }}>{t.label}</div>
+                <div style={{ fontSize: 20, fontWeight: 800, color: '#0D1F6E', marginTop: 2 }}>{t.value}</div>
+              </div>
+            ))}
+          </div>
+          {(stats?.cards_sold ?? org.cards_sold ?? 0) === 0 && <div style={{ fontSize: 12.5, color: '#94A3B8', textAlign: 'center', marginTop: 12 }}>No sales yet — share your link to get started.</div>}
+        </>
       )}
+
+      <div style={{ background: '#EEF3FF', border: '1px solid #C7D7F5', borderRadius: 12, padding: 14, marginTop: 18 }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#0D1F6E', marginBottom: 4 }}>How discount cards work</div>
+        <p style={{ fontSize: 12.5, color: '#64748B', lineHeight: 1.55 }}>Supporters buy a card and show it at participating local businesses for discounts all year. Every card funds your org. We set up the local deals and your custom link for you.</p>
+      </div>
     </div>
   )
 }
+
+const card: React.CSSProperties = { background: '#fff', border: '1px solid #E8ECF4', borderRadius: 14, padding: 20 }
+const btnPrimary: React.CSSProperties = { width: '100%', minHeight: 50, padding: '14px', borderRadius: 12, border: 'none', background: '#0D1F6E', color: '#fff', fontSize: 15, fontWeight: 800, cursor: 'pointer', fontFamily: 'inherit' }

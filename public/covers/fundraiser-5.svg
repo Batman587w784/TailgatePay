@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" width="600" height="600" fill="none">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#134E4A"/><stop offset="1" stop-color="#0D9488"/></linearGradient>
+    <radialGradient id="h" cx="0.28" cy="0.2" r="0.95"><stop offset="0" stop-color="#ffffff" stop-opacity="0.16"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0.4" stop-color="#000000" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.5"/></linearGradient>
+  </defs>
+  <rect width="600" height="600" fill="url(#g)"/>
+  <circle cx="505" cy="100" r="125" fill="#ffffff" opacity="0.06"/>
+  <circle cx="545" cy="545" r="175" fill="#ffffff" opacity="0.05"/>
+  <circle cx="78" cy="425" r="44" fill="#5EEAD4" opacity="0.32"/>
+  <circle cx="160" cy="140" r="16" fill="#5EEAD4" opacity="0.55"/>
+  <g transform="translate(235 165) scale(15)" stroke="#ffffff" stroke-opacity="0.11" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 000-7.8z"/></g>
+  <rect width="600" height="600" fill="url(#h)"/>
+  <rect width="600" height="600" fill="url(#s)"/>
+  <g transform="translate(48 50)"><rect width="133" height="30" rx="8" fill="#ffffff" fill-opacity="0.2"/><text x="14" y="20" font-family="'DM Sans',system-ui,sans-serif" font-size="13" font-weight="800" letter-spacing="2" fill="#ffffff">FUNDRAISER</text></g>
+  <text x="50" y="512" font-family="'DM Sans',system-ui,sans-serif" font-size="56" font-weight="800" fill="#ffffff">Give Back</text>
+</svg>
